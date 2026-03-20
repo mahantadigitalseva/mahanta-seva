@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AEPS Professional POS System</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:Segoe UI;
+    background:#eef2f7;
+}
+.header{
+    background:#111827;
+    color:#fff;
+    padding:15px;
+    text-align:center;
+    font-size:20px;
+    font-weight:bold;
+}
+.container{
+    width:1100px;
+    margin:20px auto;
+    display:flex;
+    gap:20px;
+}
+.card{
+    background:#fff;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    flex:1;
+}
+button{
+    padding:10px 18px;
+    margin:5px 5px 5px 0;
+    border:none;
+    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+}
+.print-btn{background:#16a34a;color:#fff;}
+.save-btn{background:#2563eb;color:#fff;}
+.print-btn:hover{background:#15803d;}
+.save-btn:hover{background:#1d4ed8;}
+.pos-preview{
+    background:#fff;
+    width:220px;
+    padding:10px;
+    border:1px solid #ccc;
+    font-family:monospace;
+    font-size:12px;
+}
+.success{color:#16a34a;font-weight:bold;}
+.failed{color:red;font-weight:bold;}
+hr{
+    border-top:1px dashed #000;
+    margin:6px 0;
+}
+.center{text-align:center;}
+.big{font-size:15px;font-weight:bold;}
+</style>
+</head>
+
+<body>
+
+<div class="header">AEPS PDF → 58MM POS PROFESSIONAL SYSTEM</div>
+
+<div class="container">
+
+<div class="card">
+<h3>Upload Transaction PDF</h3>
+<input type="file" id="pdfUpload" accept="application/pdf"><br><br>
+<button class="print-btn" onclick="printReceipt()">Print POS</button>
+<button class="save-btn" onclick="saveImage()">Save Image</button>
+</div>
+
+<div class="card">
+<h3>58mm Receipt Preview</h3>
+<div id="receiptArea" class="pos-preview"></div>
+</div>
+
+</div>
+
+<script>
+
+document.getElementById("pdfUpload").addEventListener("change", function(e){
+
+let file = e.target.files[0];
+let reader = new FileReader();
+
+reader.onload = function(){
+let typedarray = new Uint8Array(this.result);
+
+pdfjsLib.getDocument(typedarray).promise.then(function(pdf){
+pdf.getPage(1).then(function(page){
+page.getTextContent().then(function(textContent){
+
+let text = textContent.items.map(i=>i.str).join(" ");
+mapFields(text);
+
+});
+});
+});
+};
+
+reader.readAsArrayBuffer(file);
+
+});
+
+function getMatch(text,regex){
+let m=text.match(regex);
+return m?m[1]:"";
+}
+
+function mapFields(text){
+
+let date=getMatch(text,/Date and Time:\s*(.*?)\sTerminal/);
+let terminal=getMatch(text,/Terminal ID:\s*(\d+)/);
+let agent=getMatch(text,/Agent ID:\s*(\d+)/);
+let bc=getMatch(text,/BC Name:\s*(.*?)\sBC Location/);
+let location=getMatch(text,/BC Location:\s*(.*?)\sAadhaar/);
+let aadhaar=getMatch(text,/Aadhaar No:\s*(xxxx-xxxx-\d{4})/);
+let rrn=getMatch(text,/RRN:\s*(\d+)/);
+let stan=getMatch(text,/STAN:\s*(\d+)/);
+let txn=getMatch(text,/Transaction ID:\s*(\d+)/);
+let bank=getMatch(text,/Bank Name:\s*(.*?)\sTransaction/);
+let amount=getMatch(text,/Amount:\s*Rs\.?\s*(\d+)/);
+let balance=getMatch(text,/balance is\s*Rs\.?\s*(\d+\.?\d*)/i);
+let statusMatch=text.match(/Txn Status:\s*(Success|Failed)/i);
+let status=statusMatch?statusMatch[1]:"";
+
+let statusClass = status.toLowerCase()=="success" ? "success" : "failed";
+
+document.getElementById("receiptArea").innerHTML=`
+
+<div style="width:58mm">
+
+<div class="center big">AEPS CASH WITHDRAWAL</div>
+<hr>
+
+Date: ${date}<br>
+Terminal: ${terminal}<br>
+Agent: ${agent}<br>
+BC: ${bc}<br>
+Location: ${location}<br>
+
+<hr>
+
+Aadhaar: ${aadhaar}<br>
+Bank: ${bank}<br>
+RRN: ${rrn}<br>
+STAN: ${stan}<br>
+Txn ID: ${txn}<br>
+
+<hr>
+
+<div class="center">WITHDRAWAL</div>
+<div class="center big">Rs. ${amount}</div>
+
+<hr>
+
+Balance: <b>Rs. ${balance}</b><br>
+Status: <span class="${statusClass}">${status}</span>
+
+<hr>
+
+<div class="center">*** Thank You ***</div>
+<br><br>
+
+<hr>
+
+</div>
+`;
+
+}
+
+function printReceipt(){
+let content=document.getElementById("receiptArea").innerHTML;
+let win=window.open('','','width=300,height=600');
+win.document.write(`<html><head>
+<style>
+body{width:58mm;font-family:monospace;font-size:12px;}
+hr{border-top:1px dashed #000;}
+.center{text-align:center;}
+.big{font-size:15px;font-weight:bold;}
+.success{color:green;font-weight:bold;}
+.failed{color:red;font-weight:bold;}
+</style>
+</head>
+<body onload="window.print();window.close();">
+${content}
+</body></html>`);
+win.document.close();
+}
+
+function saveImage(){
+html2canvas(document.getElementById("receiptArea"),{scale:3}).then(canvas=>{
+let link=document.createElement("a");
+link.download="POS_Receipt.png";
+link.href=canvas.toDataURL();
+link.click();
+});
+}
+
+</script>
+
+</body>
+</html>

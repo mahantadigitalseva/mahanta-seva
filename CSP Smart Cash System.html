@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CSP Smart Cash System PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg-light: linear-gradient(135deg,#e0f7f1,#f0fdf4);
+  --bg-dark: linear-gradient(135deg,#0f172a,#1e293b);
+  --card-light: rgba(255,255,255,0.6);
+  --card-dark: rgba(30,41,59,0.6);
+}
+
+body{
+  font-family:Segoe UI;
+  margin:0;
+  padding:15px;
+  background:var(--bg-light);
+  transition:0.4s;
+}
+
+body.dark{
+  background:var(--bg-dark);
+  color:#f1f5f9;
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:15px;
+}
+
+h2{
+  margin:0;
+  background:linear-gradient(90deg,#16a34a,#2563eb);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+
+.toggle{
+  cursor:pointer;
+  padding:6px 12px;
+  border-radius:20px;
+  border:none;
+  background:#16a34a;
+  color:#fff;
+}
+
+.tab{
+  display:flex;
+  margin:15px 0;
+}
+
+.tab button{
+  flex:1;
+  padding:10px;
+  border:none;
+  cursor:pointer;
+  background:#94a3b8;
+  font-weight:bold;
+  transition:0.3s;
+}
+
+.tab button.active{
+  background:#16a34a;
+  color:#fff;
+}
+
+.card{
+  backdrop-filter: blur(12px);
+  background:var(--card-light);
+  border-radius:15px;
+  padding:15px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.1);
+  margin-bottom:15px;
+  transition:0.4s;
+}
+
+body.dark .card{
+  background:var(--card-dark);
+}
+
+.row{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:8px;
+}
+
+input{
+  width:100px;
+  padding:6px;
+  border-radius:6px;
+  border:1px solid #ccc;
+}
+
+.total{
+  font-weight:bold;
+  margin-top:10px;
+}
+
+button.action{
+  padding:8px 14px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button.action:hover{
+  transform:scale(1.05);
+}
+
+.save{background:#16a34a;color:#fff;}
+.clear{background:#dc2626;color:#fff;}
+.export{background:#2563eb;color:#fff;}
+
+.entry-wrapper{
+  display:flex;
+  gap:15px;
+  flex-wrap:wrap;
+}
+
+.entry-left,.entry-right{
+  flex:1;
+  min-width:300px;
+}
+
+.hidden{
+  opacity:0;
+  transform:translateY(15px);
+  pointer-events:none;
+  position:absolute;
+  width:100%;
+}
+
+.show{
+  opacity:1;
+  transform:translateY(0);
+  transition:0.4s ease;
+  position:relative;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+th,td{
+  padding:6px;
+  border:1px solid #ccc;
+  text-align:center;
+}
+
+@media(max-width:768px){
+  .entry-wrapper{flex-direction:column;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h2>CSP Smart Cash System PRO</h2>
+  <button class="toggle" onclick="toggleDark()">Dark Mode</button>
+</div>
+
+<div class="tab">
+  <button class="active" onclick="showTab('entry',this)">Fast Entry</button>
+  <button onclick="showTab('report',this)">Report Book</button>
+</div>
+
+<!-- FAST ENTRY -->
+<div id="entryTab" class="show">
+
+<input type="date" id="date">
+
+<div class="entry-wrapper">
+
+<div class="entry-left">
+<div class="card">
+<h3>Cash Entry</h3>
+
+<div class="row">₹500 <input type="number" data-note="500"></div>
+<div class="row">₹200 <input type="number" data-note="200"></div>
+<div class="row">₹100 <input type="number" data-note="100"></div>
+<div class="row">₹50 <input type="number" data-note="50"></div>
+<div class="row">₹20 <input type="number" data-note="20"></div>
+<div class="row">₹10 <input type="number" data-note="10"></div>
+
+<div class="total">Cash Total: ₹ <span id="cashTotal">0</span></div>
+</div>
+</div>
+
+<div class="entry-right">
+<div class="card">
+<h3>Bank Balance</h3>
+
+<div class="row">SBI <input type="number" class="bank"></div>
+<div class="row">APB <input type="number" class="bank"></div>
+<div class="row">CSP <input type="number" class="bank"></div>
+
+<div class="total">Bank Total: ₹ <span id="bankTotal">0</span></div>
+<hr>
+<div class="total">Grand Total: ₹ <span id="grandTotal">0</span></div>
+
+<div style="margin-top:10px;">
+<button class="action save" onclick="saveReport()">Save</button>
+<button class="action clear" onclick="clearEntry()">Clear</button>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- REPORT BOOK -->
+<div id="reportTab" class="hidden">
+
+<button class="action export" onclick="exportODS()">Export ODS & Clear</button>
+
+<div class="card">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Cash</th>
+<th>Bank</th>
+<th>Grand</th>
+</tr>
+</thead>
+<tbody id="reportTable"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+
+document.getElementById("date").valueAsDate=new Date();
+
+function toggleDark(){
+  document.body.classList.toggle("dark");
+}
+
+function formatIndian(num){
+  return Number(num).toLocaleString('en-IN');
+}
+
+function calc(){
+  let cash=0;
+  document.querySelectorAll("[data-note]").forEach(i=>{
+    cash+= (i.value||0)*i.dataset.note;
+  });
+
+  let bank=0;
+  document.querySelectorAll(".bank").forEach(i=>{
+    bank+=Number(i.value||0);
+  });
+
+  cashTotal.innerText=formatIndian(cash);
+  bankTotal.innerText=formatIndian(bank);
+  grandTotal.innerText=formatIndian(cash+bank);
+}
+
+document.querySelectorAll("input").forEach(i=>{
+  i.addEventListener("input",calc);
+});
+
+function saveReport(){
+  calc();
+  const entry={
+    date:date.value,
+    cash:cashTotal.innerText,
+    bank:bankTotal.innerText,
+    grand:grandTotal.innerText
+  };
+
+  let reports=JSON.parse(localStorage.getItem("csp_reports")||"[]");
+  reports.push(entry);
+  localStorage.setItem("csp_reports",JSON.stringify(reports));
+  loadReports();
+  alert("Saved Successfully");
+}
+
+function loadReports(){
+  const table=document.getElementById("reportTable");
+  table.innerHTML="";
+  let reports=JSON.parse(localStorage.getItem("csp_reports")||"[]");
+  reports.forEach(r=>{
+    table.innerHTML+=`
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.cash}</td>
+        <td>${r.bank}</td>
+        <td>${r.grand}</td>
+      </tr>`;
+  });
+}
+
+function exportODS(){
+  let reports=JSON.parse(localStorage.getItem("csp_reports")||"[]");
+  if(reports.length==0){ alert("No Data"); return; }
+
+  let html = `
+  <table border="1">
+  <tr>
+  <th>Date</th>
+  <th>Cash</th>
+  <th>Bank</th>
+  <th>Grand</th>
+  </tr>`;
+
+  reports.forEach(r=>{
+    html+=`
+    <tr>
+      <td>${r.date}</td>
+      <td>${r.cash}</td>
+      <td>${r.bank}</td>
+      <td>${r.grand}</td>
+    </tr>`;
+  });
+
+  html+=`</table>`;
+
+  const blob=new Blob([html],{
+    type:"application/vnd.oasis.opendocument.spreadsheet"
+  });
+
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download="CSP_Report.ods";
+  link.click();
+
+  localStorage.removeItem("csp_reports");
+  loadReports();
+  alert("ODS Exported & Cleared");
+}
+
+function clearEntry(){
+  document.querySelectorAll("input[type='number']").forEach(i=>i.value="");
+  calc();
+}
+
+function showTab(tab,btn){
+  document.querySelectorAll(".tab button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+
+  entryTab.className="hidden";
+  reportTab.className="hidden";
+
+  setTimeout(()=>{
+    if(tab==="entry"){
+      entryTab.className="show";
+    }else{
+      reportTab.className="show";
+      loadReports();
+    }
+  },100);
+}
+
+window.onload=loadReports;
+
+</script>
+
+</body>
+</html>
